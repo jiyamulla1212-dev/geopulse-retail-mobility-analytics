@@ -1,14 +1,18 @@
-﻿import sys
+﻿import json
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from clean import clean_retail_data
+from clean import clean_retail_data, save_cleaned_data
 from analytics import summarize_by_zone
 from hourly_metrics import compute_hourly_metrics
 from store_metrics import compute_store_benchmarks
+from anomaly_detector import detect_traffic_anomalies
+from export_kpis import export_kpi_snapshot
 
 class TestGeoPulsePipeline(unittest.TestCase):
     def setUp(self):
@@ -42,6 +46,21 @@ class TestGeoPulsePipeline(unittest.TestCase):
         self.assertEqual(len(stores), 1)
         self.assertEqual(stores.iloc[0]["store_id"], "S001")
         self.assertEqual(float(stores.iloc[0]["revenue_per_visitor"]), 133.33)
+
+    def test_detect_traffic_anomalies(self):
+        cleaned = clean_retail_data(self.sample_raw)
+        anomalies = detect_traffic_anomalies(cleaned, z_threshold=1.0)
+        self.assertIn("traffic_zscore", anomalies.columns)
+        self.assertTrue(bool(anomalies.iloc[0]["is_spike"]))
+
+    def test_export_kpi_snapshot(self):
+        cleaned = clean_retail_data(self.sample_raw)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            csv_path = save_cleaned_data(cleaned, str(Path(tmpdir) / "clean.csv"))
+            json_path = export_kpi_snapshot(str(csv_path), str(Path(tmpdir) / "kpis.json"))
+            data = json.loads(json_path.read_text(encoding="utf-8"))
+            self.assertEqual(data["total_foot_traffic"], 150)
+            self.assertEqual(data["total_revenue"], 20000.0)
 
 if __name__ == "__main__":
     unittest.main()
