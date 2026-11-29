@@ -7,6 +7,7 @@ from store_metrics import compute_store_benchmarks, save_store_benchmarks
 from anomaly_detector import detect_traffic_anomalies, save_anomaly_report
 from database import load_to_sqlite
 from report_generator import generate_markdown_report
+from export_kpis import export_kpi_snapshot
 
 def run_pipeline() -> None:
     print("1/6 Ingesting raw retail mobility data...")
@@ -34,9 +35,10 @@ def run_pipeline() -> None:
     print("5/6 Loading cleaned records into SQLite...")
     inserted = load_to_sqlite(str(clean_path))
 
-    print("6/6 Generating executive Markdown report...")
+    print("6/6 Generating executive Markdown report and JSON KPI snapshot...")
     md_path = generate_markdown_report(str(zone_path), str(hourly_path))
-    print(f"Pipeline complete! {inserted} records persisted and report saved to {md_path}.")
+    kpi_path = export_kpi_snapshot(str(clean_path))
+    print(f"Pipeline complete! {inserted} records persisted; saved {md_path} and {kpi_path}.")
 
 if __name__ == "__main__":
     run_pipeline()
