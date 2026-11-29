@@ -1,0 +1,10 @@
+{
+  "total_records": 5,
+  "unique_zones": 3,
+  "unique_stores": 3,
+  "total_foot_traffic": 473,
+  "avg_dwell_mins": 22.4,
+  "total_transactions": 144,
+  "total_revenue": 115400.0,
+  "overall_conversion_pct": 30.44
+}
