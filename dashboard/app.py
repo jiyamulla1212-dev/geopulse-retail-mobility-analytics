@@ -10,6 +10,7 @@ summary_path = Path("reports/zone_mobility_summary.csv")
 hourly_path = Path("reports/hourly_zone_metrics.csv")
 store_path = Path("reports/store_benchmarks.csv")
 anomaly_path = Path("reports/traffic_anomalies.csv")
+kpi_path = Path("reports/kpi_snapshot.json")
 
 if not clean_path.exists() or not summary_path.exists():
     st.error("Processed data or zone summary not found. Run src/pipeline.py first.")
@@ -21,6 +22,21 @@ summary = pd.read_csv(summary_path)
 zones = ["All"] + sorted(df["zone"].unique().tolist())
 selected_zone = st.sidebar.selectbox("Filter by Zone", zones)
 filtered_df = df if selected_zone == "All" else df[df["zone"] == selected_zone]
+
+st.sidebar.download_button(
+    label="Download Filtered CSV",
+    data=filtered_df.to_csv(index=False).encode("utf-8"),
+    file_name=f"geopulse_{selected_zone.lower()}.csv",
+    mime="text/csv",
+)
+
+if kpi_path.exists():
+    st.sidebar.download_button(
+        label="Download KPI Snapshot (JSON)",
+        data=kpi_path.read_text(encoding="utf-8"),
+        file_name="kpi_snapshot.json",
+        mime="application/json",
+    )
 
 col1, col2, col3, col4 = st.columns(4)
 col1.metric("Total Foot Traffic", int(filtered_df["foot_traffic"].sum()))
